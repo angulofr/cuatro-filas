@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#123d30" />
+    <meta name="description" content="Cuatro Filas — 4-row Clock Solitaire for 40-card Baraja Española (4×9) and 52-card French deck (4×12)." />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23123d30'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23e4be6b' stroke-width='2.5'/%3E%3Cpath d='M32 14 L46 32 L32 50 L18 32 Z' fill='%23e4be6b'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23123d30'/%3E%3C/svg%3E" />
+    <title>Cuatro Filas — Four-Row Clock Solitaire</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- Shared SVG gradients & card back pattern (avoids duplicate IDs across cards) -->
+    <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="oroGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#ffe89b"/>
+          <stop offset="50%" stop-color="#e3a726"/>
+          <stop offset="100%" stop-color="#ad710b"/>
+        </linearGradient>
+        <linearGradient id="copaGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#d8434a"/>
+          <stop offset="55%" stop-color="#a61e26"/>
+          <stop offset="100%" stop-color="#6e0e14"/>
+        </linearGradient>
+        <linearGradient id="espadaGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#3568a3"/>
+          <stop offset="50%" stop-color="#9cc0e6"/>
+          <stop offset="100%" stop-color="#204a7d"/>
+        </linearGradient>
+        <linearGradient id="bastoGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#9c6b3a"/>
+          <stop offset="55%" stop-color="#6e421d"/>
+          <stop offset="100%" stop-color="#48290f"/>
+        </linearGradient>
+        <linearGradient id="goldCrown" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffea9c"/>
+          <stop offset="60%" stop-color="#df9e21"/>
+          <stop offset="100%" stop-color="#a86d0c"/>
+        </linearGradient>
+        <linearGradient id="cardStock" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fffcf4"/>
+          <stop offset="100%" stop-color="#f3ead2"/>
+        </linearGradient>
+        <pattern id="backLattice" width="12" height="12" patternUnits="userSpaceOnUse">
+          <path d="M6 0 L12 6 L6 12 L0 6 Z" fill="none" stroke="#e4be6b" stroke-width="0.6" opacity="0.45"/>
+          <circle cx="6" cy="6" r="1.2" fill="#e4be6b" opacity="0.5"/>
+        </pattern>
+        <linearGradient id="backDeep" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#173355"/>
+          <stop offset="50%" stop-color="#0f233c"/>
+          <stop offset="100%" stop-color="#1a1f36"/>
+        </linearGradient>
+      </defs>
+    </svg>
+    <div class="table-shell">
+      <!-- Top Bar -->
+      <header class="top-bar">
+        <div class="brand">
+          <div class="brand-crest" aria-hidden="true">
+            <span class="crest-diamond"></span>
+          </div>
+          <div class="brand-text">
+            <h1 id="game-title">Cuatro Filas</h1>
+            <p id="game-subtitle">4×9 Baraja Española Solitaire · 40 cards</p>
+          </div>
+        </div>
+
+        <div class="hud-counters" aria-live="polite">
+          <div class="counter-pill">
+            <span class="counter-label" id="lbl-flipped">Flipped</span>
+            <strong class="counter-value" id="val-flipped">0 / 36</strong>
+          </div>
+          <div class="counter-pill counter-kings" id="pill-kings">
+            <span class="counter-label" id="lbl-kings">Kings Out</span>
+            <strong class="counter-value" id="val-kings">0 / 4</strong>
+          </div>
+          <div class="counter-pill counter-odds" title="Exact theoretical win probability">
+            <span class="counter-label" id="lbl-odds">Odds</span>
+            <strong class="counter-value" id="val-odds">10.0%</strong>
+          </div>
+        </div>
+
+        <div class="controls-bar">
+          <div class="segmented" role="group" aria-label="Deck selector">
+            <button type="button" class="seg-btn active" id="btn-deck-spanish" data-deck="spanish">
+              40 · 4×9
+            </button>
+            <button type="button" class="seg-btn" id="btn-deck-french" data-deck="french">
+              52 · 4×12
+            </button>
+          </div>
+
+          <button type="button" class="icon-btn" id="btn-lang" title="Switch language">ES</button>
+          <button type="button" class="icon-btn" id="btn-sound" title="Toggle sound" aria-label="Toggle sound">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="icon-sound-on">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="icon-sound-off" hidden>
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </button>
+          <button type="button" class="icon-btn" id="btn-stats" title="Statistics" aria-label="Statistics">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+          </button>
+          <button type="button" class="icon-btn" id="btn-rules" title="Rules" aria-label="Rules">?</button>
+          <button type="button" class="primary-btn" id="btn-new-deal">New Deal</button>
+        </div>
+      </header>
+
+      <!-- Main Felt Table -->
+      <main class="table-area" id="table-area">
+        <div class="board-scroll">
+          <div class="board-frame" id="board-frame">
+            <div class="col-headers" id="col-headers" aria-hidden="true"></div>
+            <div class="rows-container" id="rows-container"></div>
+          </div>
+        </div>
+
+        <!-- Subtle floating end-of-round banner (leaves board visible!) -->
+        <div class="result-banner" id="result-banner" hidden role="status" aria-live="assertive">
+          <div class="result-banner-main">
+            <span class="result-badge" id="result-badge">VICTORY</span>
+            <div class="result-copy">
+              <strong id="result-heading">All 36 cards flipped!</strong>
+              <span id="result-detail">The 4th King arrived on the very last card.</span>
+            </div>
+          </div>
+          <div class="result-actions">
+            <button type="button" class="ghost-btn" id="btn-reveal" hidden>Reveal Remaining</button>
+            <button type="button" class="primary-btn" id="btn-play-again">Deal Again</button>
+          </div>
+        </div>
+
+        <!-- Hidden Cycle Legend (shown after clicking Reveal Remaining on loss) -->
+        <div class="cycle-legend" id="cycle-legend" hidden></div>
+      </main>
+
+      <!-- Bottom Action Dock -->
+      <footer class="bottom-dock">
+        <!-- Player Hand (4 face-down cards) -->
+        <section class="dock-zone dock-hand" aria-label="Your four cards">
+          <div class="dock-header">
+            <span class="dock-title" id="lbl-hand">Your Hand</span>
+            <span class="dock-meta" id="val-hand-count">4 left</span>
+          </div>
+          <div class="hand-slots" id="hand-slots"></div>
+        </section>
+
+        <!-- Active Card Staging Area -->
+        <section class="dock-zone dock-active" aria-live="polite">
+          <div class="active-card-well" id="active-card-well">
+            <div class="well-empty" id="well-empty">
+              <span class="well-emblem" aria-hidden="true">✦</span>
+            </div>
+            <div class="active-card-mount" id="active-card-mount"></div>
+          </div>
+          <div class="active-info">
+            <div class="active-card-name" id="active-card-name">Ready to play</div>
+            <p class="active-prompt" id="active-prompt">Click any face-down card in your hand to start.</p>
+            <div class="active-tools">
+              <button type="button" class="chip-btn" id="btn-auto-place" aria-pressed="false" title="Automatically place cards once their suit has a row">
+                <span class="chip-dot"></span>
+                <span id="lbl-auto-place">Auto-Place</span>
+              </button>
+              <button type="button" class="chip-btn" id="btn-auto-finish" title="Step automatically until the next suit choice or end of game">
+                <span id="lbl-auto-finish">Auto-Play</span>
+              </button>
+              <span class="shortcut-hint" id="shortcut-hint">Keys: 1–4 pick · Space place</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Kings Out Tray -->
+        <section class="dock-zone dock-kings" aria-label="Kings out">
+          <div class="dock-header">
+            <span class="dock-title" id="lbl-kings-tray">Kings Out</span>
+            <span class="dock-meta" id="val-kings-tray">0 / 4</span>
+          </div>
+          <div class="kings-slots" id="kings-slots"></div>
+        </section>
+
+        <!-- Small Shoe anchor for dealing animation -->
+        <div class="deal-shoe" id="deal-shoe" aria-hidden="true"></div>
+      </footer>
+    </div>
+
+    <!-- Flying Card FX Layer & Confetti Canvas -->
+    <div class="fx-layer" id="fx-layer" aria-hidden="true"></div>
+    <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+    <!-- Rules Modal -->
+    <div class="modal-backdrop" id="modal-rules" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+        <div class="modal-head">
+          <h2 id="rules-title">How to Play — Cuatro Filas</h2>
+          <button type="button" class="modal-close" data-close="modal-rules" aria-label="Close">×</button>
+        </div>
+        <div class="modal-body" id="rules-body"></div>
+      </div>
+    </div>
+
+    <!-- Stats Modal -->
+    <div class="modal-backdrop" id="modal-stats" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+        <div class="modal-head">
+          <h2 id="stats-title">Statistics</h2>
+          <button type="button" class="modal-close" data-close="modal-stats" aria-label="Close">×</button>
+        </div>
+        <div class="modal-body" id="stats-body"></div>
+      </div>
+    </div>
+
+    <script src="./cards.js"></script>
+    <script src="./audio.js"></script>
+    <script src="./game.js"></script>
+  </body>
+</html>
